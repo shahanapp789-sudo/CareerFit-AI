@@ -1,0 +1,174 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isScoreValid(val) {
+      return val is int && val >= 0 && val <= 100;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'targetRole', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!data.keys().hasAny(['photoURL']) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!data.keys().hasAny(['targetRole']) || (data.targetRole is string && data.targetRole.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScoreBreakdown(bd) {
+      return bd is map
+        && bd.keys().hasAll(['technicalSkills', 'experienceRelevance', 'educationAndDomain', 'atsKeywords'])
+        && bd.keys().hasOnly(['technicalSkills', 'experienceRelevance', 'educationAndDomain', 'atsKeywords'])
+        && isScoreValid(bd.technicalSkills)
+        && isScoreValid(bd.experienceRelevance)
+        && isScoreValid(bd.educationAndDomain)
+        && isScoreValid(bd.atsKeywords);
+    }
+
+    function isValidExperienceAnalysis(exp) {
+      return exp is map
+        && exp.keys().hasAll(['yearsDetected', 'seniorityAlignment', 'strengths', 'gaps'])
+        && exp.keys().hasOnly(['yearsDetected', 'seniorityAlignment', 'strengths', 'gaps'])
+        && exp.yearsDetected is string && exp.yearsDetected.size() <= 120
+        && exp.seniorityAlignment is string && exp.seniorityAlignment.size() <= 500
+        && exp.strengths is list && exp.strengths.size() <= 12
+        && (exp.strengths.size() == 0 || exp.strengths[0] is string)
+        && exp.gaps is list && exp.gaps.size() <= 12
+        && (exp.gaps.size() == 0 || exp.gaps[0] is string);
+    }
+
+    function isValidAnalysis(data) {
+      return data.keys().hasAll([
+          'ownerId', 'jobTitle', 'companyName', 'matchScore', 'scoreBreakdown',
+          'executiveSummary', 'matchingSkills', 'missingSkills', 'experienceAnalysis',
+          'resumeImprovements', 'learningRoadmap', 'resumeFileName',
+          'resumeExcerpt', 'jobDescriptionExcerpt', 'createdAtIso', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'jobTitle', 'companyName', 'matchScore', 'scoreBreakdown',
+          'executiveSummary', 'matchingSkills', 'missingSkills', 'experienceAnalysis',
+          'resumeImprovements', 'learningRoadmap', 'resumeFileName',
+          'resumeExcerpt', 'jobDescriptionExcerpt', 'createdAtIso', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 160
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160
+        && isScoreValid(data.matchScore)
+        && isValidScoreBreakdown(data.scoreBreakdown)
+        && data.executiveSummary is string && data.executiveSummary.size() >= 1 && data.executiveSummary.size() <= 2000
+        && data.matchingSkills is list && data.matchingSkills.size() <= 25
+        && (data.matchingSkills.size() == 0 || data.matchingSkills[0] is string)
+        && data.missingSkills is list && data.missingSkills.size() <= 20
+        && (data.missingSkills.size() == 0 || data.missingSkills[0] is map)
+        && isValidExperienceAnalysis(data.experienceAnalysis)
+        && data.resumeImprovements is list && data.resumeImprovements.size() <= 12
+        && (data.resumeImprovements.size() == 0 || data.resumeImprovements[0] is map)
+        && data.learningRoadmap is list && data.learningRoadmap.size() <= 10
+        && (data.learningRoadmap.size() == 0 || data.learningRoadmap[0] is map)
+        && data.resumeFileName is string && data.resumeFileName.size() >= 1 && data.resumeFileName.size() <= 160
+        && data.resumeExcerpt is string && data.resumeExcerpt.size() <= 1200
+        && data.jobDescriptionExcerpt is string && data.jobDescriptionExcerpt.size() <= 1200
+        && data.createdAtIso is string && data.createdAtIso.size() >= 1 && data.createdAtIso.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCoverLetter(data) {
+      return data.keys().hasAll([
+          'ownerId', 'jobTitle', 'companyName', 'tone',
+          'subjectLine', 'coverLetter', 'keyHighlightsUsed', 'createdAtIso', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'analysisId', 'jobTitle', 'companyName', 'tone',
+          'subjectLine', 'coverLetter', 'keyHighlightsUsed', 'createdAtIso', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && (!data.keys().hasAny(['analysisId']) || (data.analysisId is string && data.analysisId.size() <= 128 && data.analysisId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 160
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160
+        && data.tone is string && data.tone in ['executive', 'confident', 'collaborative', 'concise']
+        && data.subjectLine is string && data.subjectLine.size() >= 1 && data.subjectLine.size() <= 240
+        && data.coverLetter is string && data.coverLetter.size() >= 20 && data.coverLetter.size() <= 12000
+        && data.keyHighlightsUsed is list && data.keyHighlightsUsed.size() <= 10
+        && (data.keyHighlightsUsed.size() == 0 || data.keyHighlightsUsed[0] is string)
+        && data.createdAtIso is string && data.createdAtIso.size() >= 1 && data.createdAtIso.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'targetRole', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /analyses/{analysisId} {
+      allow get: if isValidId(analysisId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(analysisId)
+        && isVerifiedUser()
+        && isValidAnalysis(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(analysisId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    match /coverLetters/{coverLetterId} {
+      allow get: if isValidId(coverLetterId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(coverLetterId)
+        && isVerifiedUser()
+        && isValidCoverLetter(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(coverLetterId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

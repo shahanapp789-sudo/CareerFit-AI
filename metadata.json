@@ -1,0 +1,6 @@
+{
+  "name": "CAREERFIT AI",
+  "description": "Intelligent career assistant that analyzes resumes against job descriptions, identifies skill gaps, builds learning roadmaps, and generates tailored cover letters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

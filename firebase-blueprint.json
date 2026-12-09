@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated CAREERFIT AI user profile containing account identity and optional target career role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "targetRole": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "ResumeAnalysis": {
+      "title": "ResumeAnalysis",
+      "description": "Structured Gemini AI comparison between a user's resume and a target job description.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "matchScore": {
+          "type": "integer"
+        },
+        "scoreBreakdown": {
+          "type": "object"
+        },
+        "executiveSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "matchingSkills": {
+          "type": "array"
+        },
+        "missingSkills": {
+          "type": "array"
+        },
+        "experienceAnalysis": {
+          "type": "object"
+        },
+        "resumeImprovements": {
+          "type": "array"
+        },
+        "learningRoadmap": {
+          "type": "array"
+        },
+        "resumeFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "resumeExcerpt": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "jobDescriptionExcerpt": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "createdAtIso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "jobTitle",
+        "companyName",
+        "matchScore",
+        "scoreBreakdown",
+        "executiveSummary",
+        "matchingSkills",
+        "missingSkills",
+        "experienceAnalysis",
+        "resumeImprovements",
+        "learningRoadmap",
+        "resumeFileName",
+        "resumeExcerpt",
+        "jobDescriptionExcerpt",
+        "createdAtIso",
+        "createdAt"
+      ]
+    },
+    "CoverLetter": {
+      "title": "CoverLetter",
+      "description": "Tailored AI cover letter generated for a user's resume and job description.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "analysisId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "jobTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["executive", "confident", "collaborative", "concise"],
+          "maxLength": 32
+        },
+        "subjectLine": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "coverLetter": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 12000
+        },
+        "keyHighlightsUsed": {
+          "type": "array"
+        },
+        "createdAtIso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "jobTitle",
+        "companyName",
+        "tone",
+        "subjectLine",
+        "coverLetter",
+        "keyHighlightsUsed",
+        "createdAtIso",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents strictly scoped to the authenticated owner."
+    },
+    "/analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/ResumeAnalysis" },
+      "description": "User-owned resume analysis records containing match scores, skill gaps, improvements, and roadmaps."
+    },
+    "/coverLetters/{coverLetterId}": {
+      "schema": { "$ref": "#/entities/CoverLetter" },
+      "description": "User-owned tailored AI cover letter records."
+    }
+  }
+}
